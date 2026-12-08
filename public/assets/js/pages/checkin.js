@@ -59,6 +59,11 @@ function resultPanel(record, settings) {
         <div><span>Status</span><strong>${esc(statusLabel(status))}</strong></div>
         <div><span>Jarak</span><strong>${record.distance !== null && record.distance !== undefined ? `${formatNumber(record.distance)} m` : '—'}</strong></div>
         <div><span>Akurasi GPS</span><strong>${record.accuracy !== null && record.accuracy !== undefined ? `±${formatNumber(record.accuracy)} m` : '—'}</strong></div>
+        ${
+          record.lat !== null && record.lat !== undefined && record.lng !== null && record.lng !== undefined
+            ? `<div><span>Koordinat</span><strong>${esc(`${Number(record.lat).toFixed(5)}, ${Number(record.lng).toFixed(5)}`)}</strong></div>`
+            : ''
+        }
         <div><span>Metode</span><strong>${record.method === 'gps' ? 'GPS sekolah' : 'Dicatat staf'}</strong></div>
       </div>
       <div class="row" style="justify-content:center;margin-top:20px;flex-wrap:wrap">
@@ -84,6 +89,11 @@ function pendingPanel(request, settings) {
         <div><span>Status</span><strong>Menunggu konfirmasi</strong></div>
         <div><span>Jarak</span><strong>${request.distance !== null && request.distance !== undefined ? `${formatNumber(request.distance)} m` : '—'}</strong></div>
         <div><span>Akurasi GPS</span><strong>${request.accuracy !== null && request.accuracy !== undefined ? `±${formatNumber(request.accuracy)} m` : '—'}</strong></div>
+        ${
+          request.lat !== null && request.lat !== undefined && request.lng !== null && request.lng !== undefined
+            ? `<div><span>Koordinat</span><strong>${esc(`${Number(request.lat).toFixed(5)}, ${Number(request.lng).toFixed(5)}`)}</strong></div>`
+            : ''
+        }
       </div>
       <div class="alert alert-info" style="margin-top:16px;text-align:left">
         ${icon('info', 18)}
@@ -303,6 +313,17 @@ export const checkinPage = {
                      </div>
                      <div class="progress" id="gps-progress"><span style="width:0%"></span></div>
                    </div>
+
+                   <div class="card card-pad hidden" id="gps-fix" style="margin-top:12px;text-align:left">
+                     <div class="tiny muted">Koordinat dari perangkat</div>
+                     <div class="row" style="justify-content:space-between;gap:10px;margin-top:4px;align-items:baseline">
+                       <strong id="gps-fix-coords" style="font-variant-numeric:tabular-nums">—</strong>
+                       <span class="tiny muted" id="gps-fix-meta">—</span>
+                     </div>
+                     <div class="tiny muted" style="margin-top:6px;line-height:1.5">
+                       Jika koordinat ini menunjuk ke sekolah padahal kamu sedang di rumah, matikan lokasi simulasi/DevTools lalu muat ulang halaman.
+                     </div>
+                   </div>
                  </div>
 
                  <div class="gps-actions">
@@ -378,6 +399,9 @@ export const checkinPage = {
     const alertBox = document.querySelector('#gps-alert');
     const alertText = document.querySelector('#gps-alert-text');
     const outsidePanel = document.querySelector('#outside-panel');
+    const fixBox = document.querySelector('#gps-fix');
+    const fixCoords = document.querySelector('#gps-fix-coords');
+    const fixMeta = document.querySelector('#gps-fix-meta');
     const stepPermission = document.querySelector('#step-permission');
     const stepRadius = document.querySelector('#step-radius');
     const stepSubmit = document.querySelector('#step-submit');
@@ -417,12 +441,23 @@ export const checkinPage = {
       position = coords;
       const distance = distanceMeters(coords.latitude, coords.longitude, settings.latitude, settings.longitude);
       lastDistance = distance;
-      const accuracy = Math.round(coords.accuracy);
+      const rawAccuracy = Number(coords.accuracy);
+      const accuracy = Number.isFinite(rawAccuracy) ? Math.round(rawAccuracy) : 0;
+      const accuracyMissing = !Number.isFinite(rawAccuracy) || rawAccuracy < 1;
+      const accuracyGood = !accuracyMissing && accuracy <= settings.maxAccuracyM;
       const inside = distance <= settings.radiusM;
-      const accurate = accuracy <= settings.maxAccuracyM;
 
       if (distanceEl) distanceEl.textContent = formatNumber(distance);
       if (distanceLabel) distanceLabel.textContent = inside ? 'meter dari sekolah' : 'meter · di luar radius';
+      if (fixBox) fixBox.classList.remove('hidden');
+      if (fixCoords) {
+        fixCoords.textContent = `${Number(coords.latitude).toFixed(5)}, ${Number(coords.longitude).toFixed(5)}`;
+      }
+      if (fixMeta) {
+        fixMeta.textContent = accuracyMissing
+          ? 'akurasi 0 m · tidak wajar'
+          : `±${accuracy} m · ${formatNumber(distance)} m dari sekolah`;
+      }
       if (progress) {
         const closeness = Math.max(0, Math.min(100, (1 - distance / (settings.radiusM * 2)) * 100));
         progress.style.width = `${closeness}%`;
@@ -442,7 +477,18 @@ export const checkinPage = {
         return;
       }
 
-      if (!accurate) {
+      if (accuracyMissing) {
+        if (statusLabelEl) statusLabelEl.textContent = 'Akurasi GPS 0 m · tidak wajar';
+        if (title) title.textContent = 'Lokasi tampak disimulasikan';
+        if (sub) sub.textContent = 'Browser melaporkan akurasi 0 m. Matikan lokasi simulasi/DevTools dan aktifkan GPS asli, lalu muat ulang. Bila tetap tidak bisa, ajukan izin/sakit.';
+        stepRadius?.classList.remove('is-active', 'is-done');
+        setAlert('Akurasi GPS 0 m tidak wajar. Matikan lokasi simulasi/DevTools agar absensi tidak salah tercatat.');
+        setButton(false, 'Gunakan GPS asli');
+        showOffer();
+        return;
+      }
+
+      if (!accuracyGood) {
         if (statusLabelEl) statusLabelEl.textContent = `Akurasi ±${accuracy} m · perlu lebih baik`;
         if (title) title.textContent = 'Akurasi GPS belum cukup';
         if (sub) sub.textContent = `Kamu sudah berada ${formatNumber(distance)} m dari sekolah, tetapi akurasi GPS masih ±${accuracy} m (maksimal ${formatNumber(settings.maxAccuracyM)} m). Coba di area terbuka dan tunggu sebentar.`;

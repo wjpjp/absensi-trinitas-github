@@ -191,6 +191,12 @@ export function checkIn({ user, lat, lng, accuracy, ip = null }) {
     throw new HttpError(409, 'Lokasi sekolah belum diatur oleh admin. Hubungi operator sekolah.');
   }
 
+  if (!Number.isFinite(accuracy) || accuracy < 1) {
+    throw new HttpError(422, 'Akurasi GPS 0 m tidak wajar. Matikan lokasi simulasi/DevTools dan aktifkan GPS asli sebelum absen.', {
+      accuracy
+    });
+  }
+
   if (accuracy > settings.max_accuracy_m) {
     throw new HttpError(422, `Akurasi GPS terlalu rendah (${Math.round(accuracy)} m). Coba di area terbuka dan tunggu beberapa detik sebelum absen.`, {
       accuracy,

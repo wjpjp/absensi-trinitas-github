@@ -135,6 +135,9 @@ router.post('/absence-request', requireRole('siswa'), asyncHandler(async (req, r
   }
   if (req.body?.accuracy !== undefined && req.body?.accuracy !== null && req.body?.accuracy !== '') {
     accuracy = number(req.body.accuracy, 'Akurasi GPS', { min: 0, max: 10_000 });
+    if (!(accuracy >= 1)) {
+      throw new HttpError(422, 'Akurasi GPS 0 m tidak wajar. Matikan lokasi simulasi/DevTools lalu coba lagi.');
+    }
   }
 
   const result = createAbsenceRequest({
