@@ -63,7 +63,7 @@ export const config = {
     latitude: -6.9171146,
     longitude: 107.5916152,
     radiusM: 150,
-    startTime: '07:15',
+    startTime: '06:45',
     maxAccuracyM: 120
   }
 };

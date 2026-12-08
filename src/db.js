@@ -26,7 +26,7 @@ if (currentVersion < 1) {
       latitude REAL,
       longitude REAL,
       radius_m INTEGER NOT NULL DEFAULT 150,
-      start_time TEXT NOT NULL DEFAULT '07:15',
+      start_time TEXT NOT NULL DEFAULT '06:45',
       max_accuracy_m INTEGER NOT NULL DEFAULT 120,
       updated_at TEXT NOT NULL
     );

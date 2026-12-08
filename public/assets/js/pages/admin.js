@@ -827,7 +827,7 @@ function settingsPreview(settings) {
         <h3>Pratinjau area absensi</h3>
         <div class="preview-list">
           <div class="preview-row"><span>Radius absensi</span><strong>${formatNumber(radius)} m</strong></div>
-          <div class="preview-row"><span>Jam masuk</span><strong>${esc(settings.startTime || '07:15')}</strong></div>
+          <div class="preview-row"><span>Jam masuk</span><strong>${esc(settings.startTime || '06:45')}</strong></div>
           <div class="preview-row"><span>Akurasi GPS maks.</span><strong>±${formatNumber(settings.maxAccuracyM || 120)} m</strong></div>
           <div class="preview-row"><span>Koordinat</span><strong>${hasLocation ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : '—'}</strong></div>
         </div>

@@ -204,7 +204,7 @@ function openMarkModal({ userId, name, date, defaultStatus = 'izin', onDone }) {
     <button class="btn btn-primary" type="button" data-submit>${icon('check', 16)} Simpan status</button>
   `;
 
-  const defaultTime = state.school?.startTime || '07:15';
+  const defaultTime = state.school?.startTime || '06:45';
   const dialog = openModal({
     title: 'Tandai atau koreksi kehadiran',
     subtitle: `${esc(name)} · ${esc(formatDate(date, 'long'))}`,
